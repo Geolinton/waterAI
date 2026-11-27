@@ -2,7 +2,7 @@ from torchvision.models import densenet121, DenseNet121_Weights
 import torch.nn as nn
 
 
-def transfrLrnDenseNet121(num_classes=4, pretrained=True, freeze_backbone=False):
+def DenseNet121(num_classes=4, pretrained=True, freeze_backbone=False):
 
     # Load DenseNet121 with pretrained ImageNet weights
     weights = DenseNet121_Weights.IMAGENET1K_V1 if pretrained else None

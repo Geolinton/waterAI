@@ -4,6 +4,7 @@ from PIL import Image
 from torch.utils.data import Dataset
 from torchvision import transforms
 from torch.utils.data import DataLoader
+from torchvision.datasets import ImageFolder
 
 
 class CyanobacteriaDataset(Dataset):
@@ -11,6 +12,11 @@ class CyanobacteriaDataset(Dataset):
     def __init__(self, manifest_df, transform=None):
         self.df = manifest_df.reset_index(drop=True)
         self.transform = transform
+        classes = sorted(self.df["class_name"].unique())
+
+        self.class_to_idx = {cls: idx for idx, cls in enumerate(classes)}
+
+        self.idx_to_class = {idx: cls for cls, idx in self.class_to_idx.items()}
 
     def __len__(self):
         return len(self.df)
@@ -18,7 +24,7 @@ class CyanobacteriaDataset(Dataset):
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
         image = Image.open(row["image_path"]).convert("RGB")
-        label = int(row["class_name"])
+        label = self.class_to_idx[row["class_name"]]
         if self.transform:
             image = self.transform(image)
         return image, label
