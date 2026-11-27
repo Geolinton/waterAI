@@ -1,5 +1,5 @@
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold, train_test_split
@@ -62,7 +62,7 @@ def getSplitManifest():
     }
 
 
-def getSplitWeightStats():
+def saveSplitNormStats():
     manifest = pd.read_csv("D:/waterAI/dataset/split_manifest.csv")
 
     train_df = manifest.query("assignment == 'train'")
@@ -87,4 +87,14 @@ def getSplitWeightStats():
 
     normalizationStats.to_csv("D:/waterAI/dataset/normalization_stats.csv", index=False)
 
-    # return {"mean": train_mean, "std": train_std}
+
+def getSplitNormStats():
+    normalizationStatsPath = Path("D:/waterAI/dataset/normalization_stats.csv")
+    if not normalizationStatsPath.exists():
+        saveSplitNormStats()
+
+    normalizationStats = pd.read_csv(normalizationStatsPath)
+    train_mean = torch.tensor(normalizationStats["mean"].values)
+    train_std = torch.tensor(normalizationStats["std"].values)
+
+    return (train_mean, train_std)
