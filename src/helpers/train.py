@@ -1,9 +1,9 @@
 # from src.models.DenseNet121 import transfrLrnDenseNet121
 from datetime import datetime
-from time import time
+import time
 from pathlib import Path
 import pandas as pd
-from streamlit import json
+import json
 import torch
 from sklearn.metrics import accuracy_score, f1_score
 
@@ -97,6 +97,7 @@ def train_model(
     device,
     model_selection_metric,
     seed,
+    class_mapping,
 ):
 
     results_dir = Path("experiments")
@@ -151,7 +152,7 @@ def train_model(
         "train_dataset_size": len(train_loader.dataset),
         "val_dataset_size": len(val_loader.dataset),
         "num_classes": len(train_loader.dataset.class_to_idx),
-        "class_mapping": train_loader.dataset.class_to_idx,
+        "class_mapping": class_mapping,
         "class_counts": (
             train_loader.dataset.df["class_name"].value_counts().to_dict()
         ),
@@ -231,11 +232,11 @@ def train_model(
             print(f"New best model saved. " f"Macro F1 = {epoch_macro_f1:.4f}")
 
         if scheduler is not None:
-            if scheduler_on == "val_acc":
+            if scheduler_config["scheduler_on"] == "val_acc":
                 scheduler.step(val_accs[-1])
-            elif scheduler_on == "train_loss":
+            elif scheduler_config["scheduler_on"] == "train_loss":
                 scheduler.step(train_losses[-1])
-            elif scheduler_on == "val_loss":
+            elif scheduler_config["scheduler_on"] == "val_loss":
                 scheduler.step(val_losses[-1])
             else:
                 raise ValueError(

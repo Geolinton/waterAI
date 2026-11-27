@@ -1,0 +1,41 @@
+{
+    "experiment_name": "smoke_test",
+    "notes": "This is a smoke test to check if the training pipeline is working correctly.",
+    "model": "DenseNet121",
+    "pretrained": true,
+    "freeze_backbone": false,
+    "num_epochs": 2,
+    "batch_size": 32,
+    "model_selection_metric": "macro_f1",
+    "loss_function": "CrossEntropyLoss",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "scheduler": "ReduceLROnPlateau",
+    "scheduler_on": "val_loss",
+    "scheduler_mode": "min",
+    "scheduler_factor": 0.5,
+    "scheduler_patience": 7,
+    "image_size": [
+        224,
+        224
+    ],
+    "train_dataset_size": 2353,
+    "val_dataset_size": 504,
+    "num_classes": 4,
+    "class_mapping": {
+        "Anabaena": 0,
+        "Cylindrospermopsis": 1,
+        "Microcystis": 2,
+        "Plantothrix": 3
+    },
+    "class_counts": {
+        "Plantothrix": 967,
+        "Anabaena": 585,
+        "Cylindrospermopsis": 529,
+        "Microcystis": 272
+    },
+    "device": "cpu",
+    "seed": 42,
+    "training_start_time": "2026-11-27T16:41:26.751731"
+}
