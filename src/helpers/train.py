@@ -83,6 +83,7 @@ def validate(model, dataloader, criterion, device):
 def train_model(
     experiment_name,
     experiment_notes,
+    experiments_dir,
     model,
     model_config,
     criterion,
@@ -100,8 +101,8 @@ def train_model(
     class_mapping,
 ):
 
-    results_dir = Path("experiments")
-    results_dir.mkdir(parents=True, exist_ok=True)
+    experiments_dir = Path(experiments_dir)
+    experiments_dir.mkdir(parents=True, exist_ok=True)
 
     history = {}  # history saves metrics for each epoch
 
@@ -163,7 +164,7 @@ def train_model(
         "training_start_time": datetime.now().isoformat(),
     }
 
-    experiment_dir = results_dir / experiment_name
+    experiment_dir = experiments_dir / experiment_name
     experiment_dir.mkdir(parents=True, exist_ok=True)
     with open(experiment_dir / "config.json", "w") as f:
         json.dump(config, f, indent=4)
@@ -217,7 +218,7 @@ def train_model(
 
             best_macro_f1 = epoch_macro_f1
 
-            (results_dir / experiment_name).mkdir(parents=True, exist_ok=True)
+            experiment_dir.mkdir(parents=True, exist_ok=True)
             torch.save(
                 {
                     "epoch": epoch + 1,
@@ -226,7 +227,7 @@ def train_model(
                     "macro_f1": epoch_macro_f1,
                     "weighted_f1": epoch_weighted_f1,
                 },
-                results_dir / experiment_name / f"best_{experiment_name}.pth",
+                experiment_dir / f"best_{experiment_name}.pth",
             )
 
             print(f"New best model saved. " f"Macro F1 = {epoch_macro_f1:.4f}")
@@ -245,7 +246,7 @@ def train_model(
 
     historyDf = pd.DataFrame.from_dict(history, orient="index")
     historyDf.to_csv(
-        results_dir / experiment_name / f"{experiment_name}_training_history.csv",
+        experiment_dir / f"{experiment_name}_training_history.csv",
         index_label="epoch",
     )
 

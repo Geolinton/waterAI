@@ -4,12 +4,12 @@ from PIL import Image
 from torch.utils.data import Dataset
 from torchvision import transforms
 from torch.utils.data import DataLoader
-from torchvision.datasets import ImageFolder
 
 
 class CyanobacteriaDataset(Dataset):
 
-    def __init__(self, manifest_df, transform=None):
+    def __init__(self, dataset_dir, manifest_df, transform=None):
+        self.dataset_dir = Path(dataset_dir)
         self.df = manifest_df.reset_index(drop=True)
         self.transform = transform
         classes = sorted(self.df["class_name"].unique())
@@ -23,7 +23,7 @@ class CyanobacteriaDataset(Dataset):
 
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
-        image = Image.open(row["image_path"]).convert("RGB")
+        image = Image.open(self.dataset_dir / row["image_path"]).convert("RGB") 
         label = self.class_to_idx[row["class_name"]]
         if self.transform:
             image = self.transform(image)
@@ -31,10 +31,13 @@ class CyanobacteriaDataset(Dataset):
 
 
 def createDataLoaders(
+    dataset_dir,
+    manifest_path,
     batch_size=32,
     num_workers=2,
     normalize_mean=[0.485, 0.456, 0.406],
     normalize_std=[0.229, 0.224, 0.225],
+    image_size=(224, 224)
 ):
     """
     creates data loaders for train, val, and test datasets based on the split manifest.
@@ -43,8 +46,10 @@ def createDataLoaders(
     Transforms use ImageNet normalization values but can be changed by passing in dataset-specific mean and std values.
     """
 
-    manifest = pd.read_csv("D:/waterAI/dataset/split_manifest.csv")
-    # pd.read_csv("dataset/split_manifest.csv") XXX
+    dataset_dir = Path(dataset_dir)
+    manifest_path = Path(manifest_path)
+
+    manifest = pd.read_csv(manifest_path)
 
     train_df = manifest.query("assignment == 'train'")
     val_df = manifest.query("assignment == 'validation'")
@@ -52,7 +57,7 @@ def createDataLoaders(
 
     train_transform = transforms.Compose(
         [
-            transforms.Resize((224, 224)),
+            transforms.Resize(image_size),
             transforms.RandomHorizontalFlip(),
             transforms.RandomRotation(10),
             transforms.ToTensor(),
@@ -62,17 +67,17 @@ def createDataLoaders(
 
     eval_transform = transforms.Compose(
         [
-            transforms.Resize((224, 224)),
+            transforms.Resize(image_size),
             transforms.ToTensor(),
             transforms.Normalize(mean=normalize_mean, std=normalize_std),
         ]
     )
 
-    train_dataset = CyanobacteriaDataset(train_df, transform=train_transform)
+    train_dataset = CyanobacteriaDataset(dataset_dir, train_df, transform=train_transform)
 
-    val_dataset = CyanobacteriaDataset(val_df, transform=eval_transform)
+    val_dataset = CyanobacteriaDataset(dataset_dir, val_df, transform=eval_transform)
 
-    test_dataset = CyanobacteriaDataset(test_df, transform=eval_transform)
+    test_dataset = CyanobacteriaDataset(dataset_dir, test_df, transform=eval_transform)
 
     train_loader = DataLoader(
         train_dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers
