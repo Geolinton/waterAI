@@ -1,0 +1,41 @@
+{
+    "experiment_name": "DenseNet121_baseline_ImgNet-norm-values",
+    "notes": "To see which performs better: image-net normalization or dataset-specific normalization and to be used as benchmark or baseline DenseNet121 classifier with transfer learning to be potentially compated to other aexclass weighting, oversampling, or synthetic image generation. Serves as benchmark for subsequent augmentation and diffusion ",
+    "model": "DenseNet121",
+    "pretrained": "True",
+    "freeze_backbone": "False",
+    "num_epochs": 50,
+    "batch_size": 32,
+    "model_selection_metric": "macro_f1",
+    "loss_function": "CrossEntropyLoss",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "scheduler": "ReduceLROnPlateau",
+    "scheduler_on": "val_loss",
+    "scheduler_mode": "min",
+    "scheduler_factor": "0.5",
+    "scheduler_patience": "7",
+    "image_size": [
+        224,
+        224
+    ],
+    "train_dataset_size": 2353,
+    "val_dataset_size": 504,
+    "num_classes": 4,
+    "class_mapping": {
+        "Anabaena": 0,
+        "Cylindrospermopsis": 1,
+        "Microcystis": 2,
+        "Plantothrix": 3
+    },
+    "class_counts": {
+        "Plantothrix": 967,
+        "Anabaena": 585,
+        "Cylindrospermopsis": 529,
+        "Microcystis": 272
+    },
+    "device": "cuda",
+    "seed": 42,
+    "training_start_time": "2026-11-28T05:28:05.750418"
+}
