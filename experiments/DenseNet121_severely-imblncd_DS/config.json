@@ -1,0 +1,41 @@
+{
+    "experiment_name": "DenseNet121_severely-imblncd_DS",
+    "notes": "this is to train our DN121 model on a weaker or more imbalanced dataset. A low performance is expected. However, it would serve as a minimum reference for improvement with the upcoming diffusion experiment. Its configurations should be exactly the same as that of the DN121 trained on the more balanced dataset (that also involved an experiment selecting the preferred normalization values, with the model using ImageNet normalization performing slightly better.) The only difference is the dataset used.",
+    "model": "DenseNet121",
+    "pretrained": "True",
+    "freeze_backbone": "False",
+    "num_epochs": 50,
+    "batch_size": 32,
+    "model_selection_metric": "macro_f1",
+    "loss_function": "CrossEntropyLoss",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "scheduler": "ReduceLROnPlateau",
+    "scheduler_on": "val_loss",
+    "scheduler_mode": "min",
+    "scheduler_factor": "0.5",
+    "scheduler_patience": "7",
+    "image_size": [
+        224,
+        224
+    ],
+    "train_dataset_size": 1692,
+    "val_dataset_size": 363,
+    "num_classes": 4,
+    "class_mapping": {
+        "Anabaena": 0,
+        "Cylindrospermopsis": 1,
+        "Microcystis": 2,
+        "Plantothrix": 3
+    },
+    "class_counts": {
+        "Plantothrix": 966,
+        "Cylindrospermopsis": 486,
+        "Anabaena": 207,
+        "Microcystis": 33
+    },
+    "device": "cuda",
+    "seed": 42,
+    "training_start_time": "2026-12-08T19:04:27.033037"
+}

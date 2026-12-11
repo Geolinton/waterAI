@@ -1,14 +1,10 @@
 from pathlib import Path
+import sys
 
 import pandas as pd
 import streamlit as st
 from PIL import Image
 
-CSV_PATH = Path(
-    Path(
-        r"D:/waterAI/dataset/open-set_DS/flowcam_L1-S-R1-10x_9_12_2024/annotations/open_set_dev_predictions.csv"
-    )
-)
 
 IMAGES_DIR = Path(
     r"D:/waterAI/dataset/open-set_DS/flowcam_L1-S-R1-10x_9_12_2024/images"
@@ -16,11 +12,11 @@ IMAGES_DIR = Path(
 
 
 def load_annotations(
-    csv_path,
+    annotate_to_path,
     annotation_order="Highest Confidence",
 ):
 
-    df = pd.read_csv(csv_path)
+    df = pd.read_csv(annotate_to_path)
 
     df["human_label"] = df["human_label"].fillna("").astype(str)
 
@@ -38,12 +34,13 @@ def load_annotations(
     return df
 
 
-def save_annotations(df, csv_path):
+def save_annotations(df, save_to_path):
+    annotations_save_file = Path(save_to_path)
 
-    df.to_csv(csv_path, index=False)
+    df.to_csv(annotations_save_file, index=False)
 
 
-def main():
+def main(annotate_to_path):
     st.title("Open Set Annotation Tool")
 
     annotation_order = st.sidebar.radio(
@@ -55,7 +52,7 @@ def main():
         ],
     )
 
-    df = load_annotations(CSV_PATH, annotation_order)
+    df = load_annotations(annotate_to_path, annotation_order)
 
     # get first un-reviewed record
     unlabeled = df[df["human_label"].isna() | (df["human_label"] == "")]
@@ -141,9 +138,20 @@ def main():
 
                 df.loc[current_idx, "notes"] = notes
 
-                save_annotations(df, CSV_PATH)
+                if annotate_to_path:
+                    save_annotations(df, save_to_path=annotate_to_path)
+                else:
+                    st.error(
+                        "No model version provided. Please provide a model version to save the annotations."
+                    )
+                    mdl_vrsn = st.text_input("Model Version", value="")
+                    if st.checkbox("Save with this model version"):
+                        save_annotations(df, save_to_path=annotate_to_path)
+                        st.success(f"Annotations saved with model version: {mdl_vrsn}")
 
                 st.rerun()
 
 
-main()
+if __name__ == "__main__":
+    annotate_to_path = sys.argv[1] if len(sys.argv) > 1 else "no model version passed"
+    main(annotation_path=annotate_to_path)
