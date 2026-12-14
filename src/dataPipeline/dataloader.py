@@ -7,8 +7,9 @@ from torch.utils.data import DataLoader
 
 
 class CyanobacteriaDataset(Dataset):
-    def __init__(self, dataset_dir, manifest_df, transform=None):
-        self.dataset_dir = Path(dataset_dir)
+    def __init__(self, real_dataset_dir, synthetic_ds_dir, manifest_df, transform=None):
+        self.real_dataset_dir = Path(real_dataset_dir)
+        self.synthetic_ds_dir = Path(synthetic_ds_dir)
         self.df = manifest_df.reset_index(drop=True)
         self.transform = transform
         classes = sorted(self.df["class_name"].unique())
@@ -22,7 +23,11 @@ class CyanobacteriaDataset(Dataset):
 
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
-        image = Image.open(self.dataset_dir / row["image_path"]).convert("RGB")
+        image = (
+            Image.open(self.real_dataset_dir / row["image_path"]).convert("RGB")
+            if row["source"] == "real"
+            else Image.open(self.synthetic_ds_dir / row["image_path"]).convert("RGB")
+        )
         label = self.class_to_idx[row["class_name"]]
         if self.transform:
             image = self.transform(image)
@@ -30,7 +35,8 @@ class CyanobacteriaDataset(Dataset):
 
 
 def createDataLoaders(
-    dataset_dir,
+    real_dataset_dir,
+    synthetic_ds_dir,
     manifest_path,
     batch_size=32,
     num_workers=2,
@@ -45,7 +51,8 @@ def createDataLoaders(
     Transforms use ImageNet normalization values but can be changed by passing in dataset-specific mean and std values.
     """
 
-    dataset_dir = Path(dataset_dir)
+    real_dataset_dir = Path(real_dataset_dir)
+    synthetic_ds_dir = Path(synthetic_ds_dir)
     manifest_path = Path(manifest_path)
 
     manifest = pd.read_csv(manifest_path)
@@ -80,12 +87,16 @@ def createDataLoaders(
     )
 
     train_dataset = CyanobacteriaDataset(
-        dataset_dir, train_df, transform=train_transform
+        real_dataset_dir, synthetic_ds_dir, train_df, transform=train_transform
     )
 
-    val_dataset = CyanobacteriaDataset(dataset_dir, val_df, transform=eval_transform)
+    val_dataset = CyanobacteriaDataset(
+        real_dataset_dir, synthetic_ds_dir, val_df, transform=eval_transform
+    )
 
-    test_dataset = CyanobacteriaDataset(dataset_dir, test_df, transform=eval_transform)
+    test_dataset = CyanobacteriaDataset(
+        real_dataset_dir, synthetic_ds_dir, test_df, transform=eval_transform
+    )
 
     train_loader = DataLoader(
         train_dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers
