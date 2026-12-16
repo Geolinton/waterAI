@@ -70,8 +70,34 @@ def generate_prediction_dataframe(model, dataloader, class_mapping, device):
     return predictions_df
 
 
-def save_predictions_for_annotation(dataframe, output_path):
+def save_predictions_for_annotation(dataframe, output_path, human_label_path=None):
+    output_path = Path(output_path)
+    human_label_path = Path(human_label_path) if human_label_path is not None else None
+    if human_label_path is not None and human_label_path.exists():
+        existing_df = pd.read_csv(human_label_path)
 
-    dataframe.to_csv(output_path, index=False)
+        # find predictions for image_path
+        pred_lookup = dataframe.set_index("image_path")
 
-    print(f"Saved {len(dataframe)} predictions to {output_path}")
+        # update predicted_class column
+        existing_df["predicted_class"] = existing_df["image_path"].map(
+            pred_lookup["predicted_class"]
+        )
+        print(existing_df.head())
+
+        # update confidence column
+        existing_df["confidence"] = existing_df["image_path"].map(
+            pred_lookup["confidence"]
+        )
+        print(existing_df.head())
+
+        existing_df.to_csv(output_path, index=False)
+
+        print(f"Updated predictions for {len(existing_df)} records in {output_path}")
+        return existing_df
+
+    else:
+        dataframe.to_csv(output_path, index=False)
+
+        print(f"Saved {len(dataframe)} predictions to {output_path}")
+        return dataframe

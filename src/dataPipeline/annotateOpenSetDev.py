@@ -6,27 +6,53 @@ import streamlit as st
 from PIL import Image
 
 
-IMAGES_DIR = Path(
-    r"D:/waterAI/dataset/open-set_DS/flowcam_L1-S-R1-10x_9_12_2024/images"
-)
+import os
+import argparse
+import pandas as pd
 
 
 def load_annotations(
     annotate_to_path,
+    manifest_path,
     annotation_order="Highest Confidence",
 ):
+    """
+    Load an annotation file if it exists. Otherwise, create a new one from the manifest.
 
-    df = pd.read_csv(annotate_to_path)
+    Returns a dataframe with columns id, image_path, predicted_class, confidence, human_label, notes
+    """
 
+    if not os.path.exists(annotate_to_path):
+        manifest_df = pd.read_csv(manifest_path)
+
+        df = pd.DataFrame(
+            {
+                "id": range(1, len(manifest_df) + 1),
+                "image_path": manifest_df["image_path"],
+                "predicted_class": pd.NA,
+                "confidence": pd.NA,
+                "human_label": pd.NA,
+                "notes": pd.NA,
+            }
+        )
+
+        df.to_csv(annotate_to_path, index=False)
+
+    else:
+        df = pd.read_csv(annotate_to_path)
+
+    # Prepare columns for annotation UI
     df["human_label"] = df["human_label"].fillna("").astype(str)
-
     df["notes"] = df["notes"].fillna("").astype(str)
 
+    # ensure confidence sorts numerically
+    df["confidence"] = pd.to_numeric(df["confidence"], errors="coerce")
+
     if annotation_order == "Highest Confidence":
-        df = df.sort_values("confidence", ascending=False)
+        df = df.sort_values("confidence", ascending=False, na_position="last")
 
     elif annotation_order == "Lowest Confidence":
-        df = df.sort_values("confidence", ascending=True)
+        df = df.sort_values("confidence", ascending=True, na_position="last")
 
     elif annotation_order == "Original Order":
         df = df.sort_values("id")
@@ -40,7 +66,7 @@ def save_annotations(df, save_to_path):
     df.to_csv(annotations_save_file, index=False)
 
 
-def main(annotate_to_path):
+def main(annotate_to_path, manifest_path, dataset_dir):
     st.title("Open Set Annotation Tool")
 
     annotation_order = st.sidebar.radio(
@@ -52,10 +78,10 @@ def main(annotate_to_path):
         ],
     )
 
-    df = load_annotations(annotate_to_path, annotation_order)
+    df = load_annotations(annotate_to_path, manifest_path, annotation_order)
 
     # get first un-reviewed record
-    unlabeled = df[df["human_label"].isna() | (df["human_label"] == "")]
+    unlabeled = df[df["human_label"] == ""]
 
     if len(unlabeled) == 0:
         st.success("All images labeled.")
@@ -69,13 +95,10 @@ def main(annotate_to_path):
 
     # Sidebar
     st.sidebar.header("Progress")
-
     st.sidebar.write(f"Completed: {num_done}")
-
     st.sidebar.write(f"Remaining: {len(unlabeled)}")
 
     # st.progress(num_done / len(df))
-
     # st.write(f"{num_done}/{len(df)} completed")
 
     left, right = st.columns(2)
@@ -84,7 +107,7 @@ def main(annotate_to_path):
         st.markdown("### Image Preview", unsafe_allow_html=True)
         with st.container(border=True, height=700):
             # Display image and prediction
-            image_path = IMAGES_DIR / row["image_path"]
+            image_path = Path(dataset_dir) / row["image_path"]
 
             image = Image.open(image_path)
 
@@ -98,7 +121,10 @@ def main(annotate_to_path):
             prediction = row["predicted_class"]
             confidence = row["confidence"]
 
-            if confidence < 0.5:
+            if pd.isna(confidence):
+                st.info("No predictions available yet.")
+
+            elif confidence < 0.5:
                 st.error(f"""
                     Prediction: {prediction} ----- 
                     Confidence: {confidence:.3f}
@@ -123,7 +149,7 @@ def main(annotate_to_path):
                     "Anabaena",
                     "Cylindrospermopsis",
                     "Microcystis",
-                    "Planktothrix",
+                    "Plantothrix",
                     "unknown",
                 ],
             )
@@ -135,23 +161,27 @@ def main(annotate_to_path):
             # Save
             if st.button("Save & Next"):
                 df.loc[current_idx, "human_label"] = label
-
                 df.loc[current_idx, "notes"] = notes
 
-                if annotate_to_path:
-                    save_annotations(df, save_to_path=annotate_to_path)
-                else:
-                    st.error(
-                        "No model version provided. Please provide a model version to save the annotations."
-                    )
-                    mdl_vrsn = st.text_input("Model Version", value="")
-                    if st.checkbox("Save with this model version"):
-                        save_annotations(df, save_to_path=annotate_to_path)
-                        st.success(f"Annotations saved with model version: {mdl_vrsn}")
+                save_annotations(
+                    df,
+                    save_to_path=annotate_to_path,
+                )
 
                 st.rerun()
 
 
 if __name__ == "__main__":
-    annotate_to_path = sys.argv[1] if len(sys.argv) > 1 else "no model version passed"
-    main(annotation_path=annotate_to_path)
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("--annotate_to_path", required=True)
+    parser.add_argument("--manifest_path", required=True)
+    parser.add_argument("--dataset_path", required=True)
+
+    args = parser.parse_args()
+
+    main(
+        annotate_to_path=args.annotate_to_path,
+        manifest_path=args.manifest_path,
+        dataset_dir=args.dataset_path,
+    )
